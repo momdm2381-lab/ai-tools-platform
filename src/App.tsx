@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { AITool, ToolCategory, Language, SortBy } from './types';
 import { INITIAL_TOOLS, formatUsersCount } from './data/toolsData';
+import { safeGetStorage, safeSetStorage } from './utils/storage';
 import { Header } from './components/Header';
 import { CategoryFilter } from './components/CategoryFilter';
 import { SortAndSearchControls } from './components/SortAndSearchControls';
@@ -9,7 +10,7 @@ import { ToolDetailsModal } from './components/ToolDetailsModal';
 import { CompareModal } from './components/CompareModal';
 import { AddToolModal } from './components/AddToolModal';
 import { Footer } from './components/Footer';
-import { Sparkles, AlertCircle, RefreshCw } from 'lucide-react';
+import { Sparkles, AlertCircle, RefreshCw, Info } from 'lucide-react';
 
 export default function App() {
   // State
@@ -19,25 +20,16 @@ export default function App() {
   const [sortBy, setSortBy] = useState<SortBy>('rank');
   const [pricingFilter, setPricingFilter] = useState<string>('all');
   const [showFavoritesOnly, setShowFavoritesOnly] = useState<boolean>(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // Favorites & Custom Tools in localStorage
-  const [favorites, setFavorites] = useState<string[]>(() => {
-    try {
-      const saved = localStorage.getItem('oceans_ai_favorites');
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
+  const [favorites, setFavorites] = useState<string[]>(() =>
+    safeGetStorage<string[]>('oceans_ai_favorites', [])
+  );
 
-  const [customTools, setCustomTools] = useState<AITool[]>(() => {
-    try {
-      const saved = localStorage.getItem('oceans_ai_custom_tools');
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
+  const [customTools, setCustomTools] = useState<AITool[]>(() =>
+    safeGetStorage<AITool[]>('oceans_ai_custom_tools', [])
+  );
 
   // Comparison list
   const [compareIds, setCompareIds] = useState<string[]>([]);
@@ -63,13 +55,21 @@ export default function App() {
 
   // Save favorites to localStorage
   useEffect(() => {
-    localStorage.setItem('oceans_ai_favorites', JSON.stringify(favorites));
+    safeSetStorage('oceans_ai_favorites', favorites);
   }, [favorites]);
 
   // Save custom tools to localStorage
   useEffect(() => {
-    localStorage.setItem('oceans_ai_custom_tools', JSON.stringify(customTools));
+    safeSetStorage('oceans_ai_custom_tools', customTools);
   }, [customTools]);
+
+  // Toast timer cleanup
+  useEffect(() => {
+    if (toastMessage) {
+      const timer = setTimeout(() => setToastMessage(null), 3000);
+      return () => clearTimeout(timer);
+    }
+  }, [toastMessage]);
 
   // Combined Tools list
   const allTools = useMemo(() => {
@@ -97,7 +97,7 @@ export default function App() {
         return prev.filter((item) => item !== id);
       }
       if (prev.length >= 3) {
-        alert(
+        setToastMessage(
           language === 'ar'
             ? 'يمكنك مقارنة 3 أدوات كحد أقصى في نفس الوقت.'
             : 'You can compare up to 3 tools at once.'
@@ -205,6 +205,14 @@ export default function App() {
         totalToolsCount={allTools.length}
         totalUsersFormatted={totalUsersAggregate}
       />
+
+      {/* Toast Notification */}
+      {toastMessage && (
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-[#1e2638] text-white border border-[#0072ff] px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3 text-sm font-medium animate-bounce">
+          <Info className="w-5 h-5 text-[#0072ff] shrink-0" />
+          <span>{toastMessage}</span>
+        </div>
+      )}
 
       {/* Main Container */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-12 flex-1 w-full">
