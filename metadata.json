@@ -1,0 +1,6 @@
+{
+  "name": "Oceans of AI",
+  "description": "Comprehensive directory of AI tools and applications ranked by popularity and usage.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
